@@ -121,6 +121,20 @@ pub fn lint(p: &Policy) -> Vec<Finding> {
         message,
     };
     for (i, r) in p.rules.iter().enumerate() {
+        if let Some(user) = &r.selector.user
+            && r.selector.exe.is_none()
+            && r.selector.unit.is_none()
+            && r.selector.image.is_none()
+            && r.selector.sha256.is_none()
+        {
+            out.push(Finding {
+                level: Level::Info,
+                rule: r.name.clone(),
+                message: format!(
+                    "selects every program running as user {user:?}; add exe or unit to narrow it"
+                ),
+            });
+        }
         if r.network.is_empty() {
             out.push(Finding {
                 level: Level::Info,
@@ -254,6 +268,23 @@ mod tests {
         assert!(!f.iter().any(|m| m.contains("shadowed")), "{f:?}");
         assert!(
             !f.iter().any(|m| m.contains("overlaps rule \"other\"")),
+            "{f:?}"
+        );
+    }
+
+    #[test]
+    fn notes_user_only_selectors() {
+        let f = lint_text(
+            "  - name: web\n    selector: { user: www-data }\n    network: [ { protocol: tcp, cidr: 10.0.0.0/8, ports: [443] } ]\n  - name: narrowed\n    selector: { user: www-data, exe: /usr/sbin/nginx }\n    network: [ { protocol: tcp, cidr: 10.0.0.0/8, ports: [443] } ]\n",
+        );
+        assert!(
+            f.iter().any(|m| m.contains(
+                "info: rule \"web\": selects every program running as user \"www-data\"; add exe or unit to narrow it"
+            )),
+            "{f:?}"
+        );
+        assert!(
+            !f.iter().any(|m| m.contains("rule \"narrowed\": selects")),
             "{f:?}"
         );
     }

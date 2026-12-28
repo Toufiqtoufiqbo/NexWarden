@@ -78,6 +78,7 @@ Processes the agent hasn't classified yet (no identity) get `agent.unknown_actio
 - **warning:** a permission shadowed by a broader one (same or broader selector, at least as strong an action), which therefore has no effect.
 - **info:** rules that can select the same process with overlapping permissions.
 - **info:** rules that allow no traffic.
+- **info:** rules that select by `user:` only, with no `exe`, `unit`, `image` or `sha256` to narrow them: they match every program running as that user, not just the intended one.
 
 ## DNS names
 
